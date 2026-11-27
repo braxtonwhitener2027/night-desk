@@ -1,0 +1,22 @@
+# Render "Blueprint" – lets Render set everything up from this file.
+services:
+  - type: web
+    name: solana-bot-dashboard
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn app:app --workers 1 --threads 8 --timeout 60 --bind 0.0.0.0:$PORT
+    healthCheckPath: /healthz
+    envVars:
+      - key: DASHBOARD_TOKEN      # secret the Journalist uses to POST (Render makes a random one)
+        generateValue: true
+      - key: READ_TOKEN           # secret your phone/page/widget uses to READ (Render makes a random one)
+        generateValue: true
+      - key: NTFY_TOPIC           # your private ntfy topic name – you type this in
+        sync: false
+      - key: NTFY_TOKEN           # optional ntfy access token (tk_...) – leave blank if unused
+        sync: false
+      - key: DASHBOARD_URL        # optional: your Render URL, makes notifications clickable
+        sync: false
+      - key: STARTING_BALANCE     # optional: e.g. 70 – otherwise first balance received is used
+        sync: false

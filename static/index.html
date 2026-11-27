@@ -1,0 +1,371 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b0f14">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="robots" content="noindex,nofollow">
+<title>Night Desk</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<style>
+:root{
+  --bg:#0b0f14; --card:#121821; --card2:#161e29; --line:#222c3a; --text:#e8edf3; --muted:#8a96a8;
+  --green:#22c55e; --green-soft:rgba(34,197,94,.14); --red:#ef4444; --red-soft:rgba(239,68,68,.14);
+  --yellow:#f5b83d; --yellow-soft:rgba(245,184,61,.14); --blue:#60a5fa; --blue-soft:rgba(96,165,250,.14);
+  --violet:#a78bfa;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);
+  font:15px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text","Inter","Segoe UI",Roboto,sans-serif;
+  -webkit-font-smoothing:antialiased}
+.wrap{max-width:1180px;margin:0 auto;padding:calc(14px + env(safe-area-inset-top)) 14px 40px}
+.num{font-variant-numeric:tabular-nums;font-feature-settings:"tnum"}
+/* header */
+header{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin:6px 2px 16px}
+.brand h1{margin:0;font-size:30px;letter-spacing:-.02em;font-weight:750;display:flex;align-items:center;gap:10px}
+.brand h1 .moon{font-size:24px}
+.sub{color:var(--muted);font-size:14px;margin-top:4px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.badge{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:700;letter-spacing:.04em}
+.badge.paper{background:var(--blue-soft);color:var(--blue)}
+.badge.live{background:var(--red-soft);color:var(--red)}
+.dotsep{opacity:.5}
+.bal{text-align:right}
+.bal .big{font-size:52px;font-weight:800;letter-spacing:-.03em;line-height:1}
+.bal .meta{color:var(--muted);font-size:14px;margin-top:6px}
+.bal .meta b{color:var(--text)}
+.up{color:var(--green)} .down{color:var(--red)}
+/* banners */
+.banner{display:none;border-radius:14px;padding:12px 16px;margin:0 0 14px;font-weight:700;font-size:16px}
+.banner.paused{background:var(--yellow-soft);color:var(--yellow);border:1px solid rgba(245,184,61,.35)}
+.banner.stale{background:var(--red-soft);color:var(--red);border:1px solid rgba(239,68,68,.35)}
+/* stat strip */
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px}
+.stat .k{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.06em}
+.stat .v{font-size:26px;font-weight:750;margin-top:2px}
+/* cards grid */
+.grid{display:grid;grid-template-columns:1.35fr 1fr;gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px 16px 14px;min-width:0}
+.card h2{margin:0 0 10px;font-size:15px;font-weight:650;display:flex;justify-content:space-between;align-items:center}
+.card h2 small{color:var(--muted);font-weight:500;font-size:12px}
+.span2{grid-column:1/-1}
+.chartbox{position:relative;height:260px}
+.chartbox.sm{height:220px}
+/* orbit */
+#orbit{width:100%;height:280px;display:block}
+.pill rect{fill:var(--card2);stroke:var(--line);stroke-width:1.2}
+.pill.activeNode rect{stroke:var(--green);stroke-width:2;filter:url(#glow)}
+.pill text{fill:var(--text);font-size:13px;font-weight:600}
+.pill .st{fill:var(--muted);font-size:10.5px;font-weight:500}
+.link{stroke:#2a3647;stroke-width:1.5}
+.link.activeLink{stroke:var(--green);stroke-dasharray:5 6;animation:flow 1s linear infinite}
+@keyframes flow{to{stroke-dashoffset:-22}}
+.ring{fill:none;stroke:#1d2633;stroke-dasharray:2 6}
+/* positions */
+.postop{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:6px}
+.postop .coin{font-size:22px;font-weight:800}
+.postop .pl{font-size:30px;font-weight:800}
+.postop .e{color:var(--muted);font-size:13px}
+table{width:100%;border-collapse:collapse}
+td,th{padding:8px 6px;text-align:left;border-bottom:1px solid var(--line);font-size:14px}
+th{color:var(--muted);font-weight:500;font-size:12px;text-transform:uppercase;letter-spacing:.05em}
+td.r,th.r{text-align:right}
+/* log */
+.log{max-height:430px;overflow-y:auto;margin:0 -6px;padding:0 6px;-webkit-overflow-scrolling:touch}
+.row{display:grid;grid-template-columns:48px 82px 92px 1fr auto;gap:10px;align-items:center;padding:9px 2px;border-bottom:1px solid var(--line);font-size:14px}
+.row:last-child{border-bottom:0}
+.row .t{color:var(--muted)} .row .c{font-weight:700} .row .why{color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row .p{font-weight:700;text-align:right}
+.tag{display:inline-block;text-align:center;border-radius:8px;padding:3px 0;font-size:11px;font-weight:800;letter-spacing:.05em;width:76px}
+.tag.BUY{background:var(--green-soft);color:var(--green)}
+.tag.SELL{background:var(--blue-soft);color:var(--blue)}
+.tag.STOP,.tag.RUG{background:var(--red-soft);color:var(--red)}
+.tag.SKIP,.tag.FILTERED{background:rgba(138,150,168,.13);color:var(--muted)}
+.tag.PAUSE{background:var(--yellow-soft);color:var(--yellow)}
+.tag.RECAP,.tag.INFO{background:rgba(167,139,250,.14);color:var(--violet)}
+.live-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--green);margin-right:6px;box-shadow:0 0 0 0 rgba(34,197,94,.6);animation:pulse 1.8s infinite}
+.live-dot.off{background:var(--red);animation:none}
+@keyframes pulse{70%{box-shadow:0 0 0 8px rgba(34,197,94,0)}100%{box-shadow:0 0 0 0 rgba(34,197,94,0)}}
+.foot{color:var(--muted);font-size:12px;text-align:center;margin-top:16px}
+.foot a{color:var(--muted)}
+/* key gate */
+#gate{display:none;max-width:420px;margin:18vh auto;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:22px}
+#gate input{width:100%;padding:14px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--text);font-size:16px;margin:12px 0}
+#gate button{width:100%;padding:14px;border-radius:12px;border:0;background:var(--green);color:#04210f;font-weight:800;font-size:16px}
+.empty{color:var(--muted);padding:18px 0;text-align:center}
+@media (max-width:820px){
+  .grid{grid-template-columns:1fr}
+  .bal{text-align:left;width:100%}
+  .bal .big{font-size:56px}
+  .stats{grid-template-columns:repeat(2,1fr)}
+  .row{grid-template-columns:44px 70px 1fr auto;gap:8px}
+  .row .why{grid-column:3/5;grid-row:2;font-size:12.5px;margin-top:-4px}
+  .row .c{grid-column:3} .tag{width:66px}
+  #orbit{height:250px}
+}
+</style>
+</head>
+<body>
+<div id="gate">
+  <h2 style="margin:0">🌙 Night Desk</h2>
+  <p style="color:var(--muted);margin:8px 0 0">Enter your <b>READ_TOKEN</b> (from your hosting dashboard). It's saved on this device only.</p>
+  <input id="keyin" type="password" autocomplete="off" placeholder="read token">
+  <button onclick="saveKey()">Open dashboard</button>
+</div>
+
+<div class="wrap" id="app" style="display:none">
+  <header>
+    <div class="brand">
+      <h1><span class="moon">🌙</span>Night Desk</h1>
+      <div class="sub">
+        <span id="mode" class="badge paper">PAPER</span>
+        <span id="uptime">up –</span><span class="dotsep">·</span>
+        <span id="agentcount">– agents</span><span class="dotsep">·</span>
+        <span><span id="livedot" class="live-dot"></span><span id="ago">–</span></span>
+      </div>
+    </div>
+    <div class="bal">
+      <div class="big num" id="balance">$–</div>
+      <div class="meta num" id="balmeta">–</div>
+    </div>
+  </header>
+
+  <div class="banner paused" id="pausedBanner">⏸ TRADING PAUSED — drawdown limit hit</div>
+  <div class="banner stale" id="staleBanner">⚠️ No update from the Journalist for a while</div>
+
+  <div class="stats">
+    <div class="stat"><div class="k">P/L</div><div class="v num" id="pl">–</div></div>
+    <div class="stat"><div class="k">Drawdown</div><div class="v num" id="dd">–</div></div>
+    <div class="stat"><div class="k">Wins / Losses</div><div class="v num" id="wl">–</div></div>
+    <div class="stat"><div class="k">Win rate</div><div class="v num" id="wr">–</div></div>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <h2>Equity curve <small id="peak">peak –</small></h2>
+      <div class="chartbox"><canvas id="eq"></canvas></div>
+    </div>
+    <div class="card">
+      <h2>Agent orbit <small id="activeName">–</small></h2>
+      <svg id="orbit" viewBox="0 0 400 280" preserveAspectRatio="xMidYMid meet"></svg>
+    </div>
+    <div class="card">
+      <h2>Position <small id="posState">–</small></h2>
+      <div class="postop" id="postop"></div>
+      <div class="chartbox sm"><canvas id="pos"></canvas></div>
+      <table id="postable" style="margin-top:10px"></table>
+    </div>
+    <div class="card">
+      <h2><span><span class="live-dot" id="logdot"></span>Night log · live</span><small id="logcount">–</small></h2>
+      <div class="log" id="log"></div>
+    </div>
+  </div>
+  <div class="foot">Auto-refresh every 5 s · <a href="#" onclick="forget();return false">forget token on this device</a></div>
+</div>
+
+<script>
+const REFRESH_MS = 5000, STALE_SEC = 180;
+let KEY = new URLSearchParams(location.search).get('key') || localStorage.getItem('nd_key') || '';
+if (new URLSearchParams(location.search).get('key')) {
+  localStorage.setItem('nd_key', KEY);
+  history.replaceState(null, '', location.pathname);   // hide token from the address bar
+}
+function saveKey(){ KEY=document.getElementById('keyin').value.trim(); localStorage.setItem('nd_key',KEY); start(); }
+function forget(){ localStorage.removeItem('nd_key'); location.reload(); }
+
+const $ = id => document.getElementById(id);
+const money = v => (v<0?'-':'') + '$' + Math.abs(v).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
+const sgn = (v,d=2) => (v>0?'+':'') + Number(v).toFixed(d);
+const hhmm = t => new Date(t*1000).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit',hour12:false});
+const hhmmss = t => new Date(t*1000).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false});
+const esc = s => String(s??'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function dur(sec){ sec=Math.max(0,Math.floor(sec)); const h=Math.floor(sec/3600), m=Math.floor(sec%3600/60);
+  return h? `${h}h ${m}m` : (m? `${m}m` : `${sec}s`); }
+
+Chart.defaults.color = '#8a96a8'; Chart.defaults.borderColor = '#1d2633';
+Chart.defaults.font.family = getComputedStyle(document.body).fontFamily;
+const timeTicks = { callback: function(v){ const sc=this; return (sc.max-sc.min) < 900 ? hhmmss(v) : hhmm(v); }, maxTicksLimit: 5, maxRotation: 0 };
+
+let eqChart, posChart;
+function makeCharts(){
+  const ctx = $('eq').getContext('2d');
+  const grad = ctx.createLinearGradient(0,0,0,260);
+  grad.addColorStop(0,'rgba(34,197,94,.28)'); grad.addColorStop(1,'rgba(34,197,94,0)');
+  eqChart = new Chart(ctx, { type:'line',
+    data:{datasets:[
+      {data:[], borderColor:'#22c55e', backgroundColor:grad, fill:true, tension:.25, pointRadius:0, borderWidth:2.5},
+      {data:[], borderColor:'rgba(138,150,168,.5)', borderDash:[4,5], pointRadius:0, borderWidth:1, fill:false}
+    ]},
+    options:{responsive:true, maintainAspectRatio:false, animation:false, parsing:false,
+      interaction:{mode:'nearest',axis:'x',intersect:false},
+      plugins:{legend:{display:false}, tooltip:{callbacks:{title:i=>hhmm(i[0].parsed.x), label:i=>money(i.parsed.y)}}},
+      scales:{x:{type:'linear', ticks:timeTicks, grid:{display:false}},
+              y:{ticks:{callback:v=>'$'+v}, grid:{color:'#18202b'}}}}});
+  posChart = new Chart($('pos').getContext('2d'), { type:'line',
+    data:{datasets:[
+      {label:'P/L %', data:[], borderColor:'#60a5fa', backgroundColor:'rgba(96,165,250,.10)', fill:'origin', tension:.2, pointRadius:0, borderWidth:2,
+       segment:{borderColor:c=> c.p1.parsed.y>=0 ? '#22c55e' : '#ef4444'}},
+      {label:'Buy', type:'scatter', data:[], pointStyle:'triangle', pointRadius:9, backgroundColor:'#22c55e', borderColor:'#0b0f14'},
+      {label:'Sell', type:'scatter', data:[], pointStyle:'triangle', rotation:180, pointRadius:9, backgroundColor:'#ef4444', borderColor:'#0b0f14'}
+    ]},
+    options:{responsive:true, maintainAspectRatio:false, animation:false, parsing:false,
+      plugins:{legend:{display:false}, tooltip:{callbacks:{title:i=>hhmm(i[0].parsed.x), label:i=>`${i.dataset.label} ${sgn(i.parsed.y,1)}%`}}},
+      scales:{x:{type:'linear', ticks:timeTicks, grid:{display:false}},
+              y:{ticks:{callback:v=>v+'%'}, grid:{color:c=> c.tick.value===0 ? '#3a4658' : '#18202b'}}}}});
+}
+
+/* ---------- agent orbit ---------- */
+const AGENTS = [
+  {id:'researcher', label:'Researcher', x:95,  y:52},
+  {id:'analyst',    label:'Analyst',    x:305, y:52},
+  {id:'executer',   label:'Executer',   x:305, y:228},
+  {id:'journalist', label:'Journalist', x:95,  y:228},
+];
+function statusColor(s){ s=(s||'').toLowerCase();
+  if (['active','ok','running','online','scanning','trading'].includes(s)) return '#22c55e';
+  if (['idle','paused','waiting','slow','degraded','warn','warning','starting'].includes(s)) return '#f5b83d';
+  return '#ef4444'; }
+function guessActive(st, logTop){
+  if (st.active_agent) return st.active_agent.toLowerCase();
+  const t = (logTop && logTop.type) || '';
+  if (['ENTER','BUY','EXIT','SELL','STOP','RUG'].includes(t)) return 'executer';
+  if (['FILTERED','SKIP'].includes(t)) return 'analyst';
+  if (['SCAN','FOUND','CANDIDATE'].includes(t)) return 'researcher';
+  if (['RECAP','PAUSE','INFO'].includes(t)) return 'journalist';
+  return 'journalist';
+}
+function drawOrbit(agents, active){
+  const cx=200, cy=140; let s = `
+  <defs><filter id="glow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="3" result="b"/>
+  <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+  <radialGradient id="core"><stop offset="0" stop-color="#22c55e" stop-opacity=".55"/><stop offset="1" stop-color="#22c55e" stop-opacity="0"/></radialGradient></defs>
+  <ellipse class="ring" cx="${cx}" cy="${cy}" rx="150" ry="110"/>
+  <ellipse class="ring" cx="${cx}" cy="${cy}" rx="85" ry="62"/>`;
+  AGENTS.forEach(a => s += `<line class="link ${a.id===active?'activeLink':''}" x1="${cx}" y1="${cy}" x2="${a.x}" y2="${a.y}"/>`);
+  s += `<circle cx="${cx}" cy="${cy}" r="46" fill="url(#core)"/>
+        <circle cx="${cx}" cy="${cy}" r="27" fill="#0f1720" stroke="#22c55e" stroke-width="2"/>
+        <text x="${cx}" y="${cy-1}" text-anchor="middle" fill="#e8edf3" font-size="12" font-weight="800">CORE</text>
+        <text x="${cx}" y="${cy+13}" text-anchor="middle" fill="#8a96a8" font-size="9">SOL</text>`;
+  AGENTS.forEach(a => {
+    const st = agents[a.id] || 'unknown', w=124, h=42, col=statusColor(st);
+    s += `<g class="pill ${a.id===active?'activeNode':''}" transform="translate(${a.x-w/2},${a.y-h/2})">
+      <rect width="${w}" height="${h}" rx="21"/>
+      <circle cx="20" cy="${h/2}" r="6" fill="${col}"/>
+      ${st==='active'?`<circle cx="20" cy="${h/2}" r="6" fill="none" stroke="${col}" stroke-width="2"><animate attributeName="r" from="6" to="12" dur="1.6s" repeatCount="indefinite"/><animate attributeName="opacity" from=".8" to="0" dur="1.6s" repeatCount="indefinite"/></circle>`:''}
+      <text x="34" y="18">${a.label}</text><text class="st" x="34" y="32">${esc(st)}</text></g>`;
+  });
+  $('orbit').innerHTML = s;
+}
+
+/* ---------- log ---------- */
+function actionTag(r){
+  const t = r.type, why=(r.reason||'').toLowerCase();
+  if (t==='ENTER'||t==='BUY') return 'BUY';
+  if (t==='RUG' || /dev.?sold|lp.?pull|rug/.test(why)) return 'RUG';
+  if (t==='STOP' || ((t==='EXIT'||t==='SELL') && /stop/.test(why))) return 'STOP';
+  if (t==='EXIT'||t==='SELL') return 'SELL';
+  if (t==='FILTERED') return 'FILTERED';
+  if (t==='SKIP') return 'SKIP';
+  if (t==='PAUSE') return 'PAUSE';
+  if (t==='RECAP') return 'RECAP';
+  return 'INFO';
+}
+const NOISE = ['UPDATE','TICK','HEARTBEAT'];   // price ticks feed the charts but stay out of the log
+function renderLog(rows){
+  rows = rows.filter(r => !NOISE.includes(r.type));
+  $('logcount').textContent = rows.length + ' events';
+  if (!rows.length){ $('log').innerHTML = '<div class="empty">No events yet</div>'; return; }
+  $('log').innerHTML = rows.map(r => {
+    const tag = actionTag(r), pn = r.pl_num;
+    const cls = pn==null||pn===0 ? '' : (pn>0?'up':'down');
+    const pl = (r.pl && r.pl!=='0' && r.pl!=='-') ? esc(r.pl) : '';
+    return `<div class="row num"><span class="t">${hhmm(r.t)}</span><span class="tag ${tag}">${tag}</span>
+      <span class="c">${esc(r.coin||'—')}</span><span class="why" title="${esc(r.reason)}">${esc(r.reason)}</span>
+      <span class="p ${cls}">${pl}</span></div>`;
+  }).join('');
+}
+
+/* ---------- main render ---------- */
+let lastSeen = null, serverSkew = 0;
+function render(d){
+  const st = d.state;
+  if (!st){ $('balance').textContent='$–'; $('balmeta').textContent='Waiting for the Journalist…'; renderLog([]); return; }
+  serverSkew = d.server_time - Date.now()/1000; lastSeen = d.received_at;
+  $('mode').textContent = st.mode; $('mode').className = 'badge ' + (st.mode==='LIVE'?'live':'paper');
+  $('uptime').textContent = 'up ' + dur(d.server_time - d.session_started);
+  const vals = Object.values(st.agents), act = vals.filter(v=>v==='active').length;
+  $('agentcount').textContent = `${act}/${vals.length} agents active`;
+  $('balance').textContent = money(st.balance);
+  $('balance').className = 'big num ' + (d.pl>0?'up':d.pl<0?'down':'');
+  const n = st.total_trades;
+  $('balmeta').innerHTML = `<b>${d.multiple!=null? d.multiple.toFixed(d.multiple<10?2:1)+'x':''}</b> from ${money(d.start_balance)} · ${n} trade${n===1?'':'s'} · ${st.wins}W/${st.losses}L`;
+  $('pl').innerHTML = `<span class="${d.pl>=0?'up':'down'}">${d.pl>=0?'+':'-'}$${Math.abs(d.pl).toFixed(2)}</span> <span style="font-size:15px" class="${d.pl>=0?'up':'down'}">${sgn(d.pl_pct,1)}%</span>`;
+  $('dd').innerHTML = `<span class="${st.drawdown_pct>=10?'down':''}">${Number(st.drawdown_pct).toFixed(1)}%</span>`;
+  $('wl').innerHTML = `<span class="up">${st.wins}</span> / <span class="down">${st.losses}</span>`;
+  const wr = (st.wins+st.losses) ? st.wins/(st.wins+st.losses)*100 : 0;
+  $('wr').textContent = (st.wins+st.losses) ? wr.toFixed(0)+'%' : '–';
+  $('peak').textContent = 'peak ' + money(st.peak_equity);
+  $('pausedBanner').style.display = st.paused ? 'block' : 'none';
+
+  // equity
+  eqChart.data.datasets[0].data = d.equity.map(p=>({x:p[0],y:p[1]}));
+  if (d.equity.length) eqChart.data.datasets[1].data = [{x:d.equity[0][0],y:d.start_balance},{x:d.equity[d.equity.length-1][0],y:d.start_balance}];
+  eqChart.update('none');
+
+  // orbit
+  const active = guessActive(st, d.last || d.log[0]);
+  $('activeName').textContent = 'active: ' + active;
+  drawOrbit(st.agents, active);
+
+  // position
+  const P = d.position || {};
+  if (P.coin){
+    const cur = st.open_positions.find(p=>p.coin===P.coin);
+    const pl = cur ? cur.current_pl_pct : (P.series.length ? P.series[P.series.length-1][1] : 0);
+    $('posState').textContent = P.open ? 'open' : 'last closed';
+    $('postop').innerHTML = `<div><div class="coin">${esc(P.coin)}</div><div class="e num">${P.open?'entry '+esc(P.entry):'closed'}</div></div>
+      <div class="pl num ${pl>=0?'up':'down'}">${sgn(pl,1)}%</div>`;
+  } else { $('posState').textContent='flat'; $('postop').innerHTML='<div class="empty" style="padding:6px 0">No position yet</div>'; }
+  posChart.data.datasets[0].data = (P.series||[]).map(p=>({x:p[0],y:p[1]}));
+  posChart.data.datasets[1].data = (P.markers||[]).filter(m=>m.kind==='buy').map(m=>({x:m.t,y:m.pl}));
+  posChart.data.datasets[2].data = (P.markers||[]).filter(m=>m.kind==='sell').map(m=>({x:m.t,y:m.pl}));
+  posChart.update('none');
+  $('postable').innerHTML = st.open_positions.length
+    ? '<tr><th>Coin</th><th class="r">Entry</th><th class="r">P/L</th></tr>' + st.open_positions.map(p =>
+      `<tr class="num"><td><b>${esc(p.coin)}</b></td><td class="r">${esc(p.entry)}</td><td class="r ${p.current_pl_pct>=0?'up':'down'}"><b>${sgn(p.current_pl_pct,1)}%</b></td></tr>`).join('')
+    : '<tr><td class="empty" style="border:0">No open positions</td></tr>';
+
+  renderLog(d.log);
+  tick();
+}
+function tick(){
+  if (lastSeen==null) return;
+  const age = Date.now()/1000 + serverSkew - lastSeen;
+  $('ago').textContent = 'updated ' + dur(age) + ' ago';
+  const stale = age > STALE_SEC;
+  $('staleBanner').style.display = stale ? 'block':'none';
+  if (stale) $('staleBanner').textContent = `⚠️ No update from the Journalist for ${dur(age)} — check the bots`;
+  $('livedot').className = 'live-dot' + (stale?' off':''); $('logdot').className = 'live-dot' + (stale?' off':'');
+}
+async function load(){
+  try{
+    const r = await fetch('/api/dashboard', {headers:{'X-Read-Token':KEY}, cache:'no-store'});
+    if (r.status===401){ localStorage.removeItem('nd_key'); showGate('Wrong token — try again.'); return; }
+    if (!r.ok) throw new Error(r.status);
+    render(await r.json());
+  }catch(e){ $('ago').textContent = 'connection problem – retrying'; $('livedot').className='live-dot off'; }
+}
+function showGate(msg){ $('app').style.display='none'; $('gate').style.display='block'; if(msg) $('keyin').placeholder=msg; }
+let started=false;
+function start(){
+  if (!KEY){ showGate(); return; }
+  $('gate').style.display='none'; $('app').style.display='block';
+  if (!started){ started=true; makeCharts(); setInterval(load, REFRESH_MS); setInterval(tick, 1000); }
+  load();
+}
+start();
+</script>
+</body>
+</html>
